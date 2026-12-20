@@ -127,7 +127,7 @@ Cloudflare Pages는 정적 파일과 JavaScript 함수를 실행하므로 Spring
 
 `frontend` 변경이 `main`에 병합되면 GitHub Actions(`.github/workflows/site.yml`)가 테스트와 빌드를 거쳐 배포한다. PR에서는 테스트와 빌드만 한다.
 
-저장소의 Actions 비밀값 두 개가 필요하며, 없으면 배포 단계를 건너뛴다.
+저장소의 Actions 비밀값 두 개가 필요하며, 없으면 배포 단계를 건너뛴다. **현재는 등록하지 않았으므로 병합 후 아래 방법으로 직접 배포한다.** API 토큰은 계정의 모든 Pages 사이트에 적용되므로, 등록하려면 `owl-booking` 전용 계정을 사용한다.
 
 | 이름 | 값 |
 |---|---|
