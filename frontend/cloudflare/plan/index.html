@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="OwlFit 예약 규칙, 구현 현황, 남은 과제와 결정할 사항">
+<title>OwlFit 서비스 기획서</title>
+<link rel="icon" type="image/svg+xml" href="/proto/favicon.svg">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<div class="plan-shell">
+  <header class="toc">
+    <a class="brand" href="/" aria-label="OwlFit 시작 화면"><img src="/proto/favicon.svg" alt=""><span>OwlFit</span></a>
+    <nav aria-label="기획서 목차" style="min-width:0;flex:1 1 auto"><ol>
+      <li><a href="#summary">한눈에 보기</a></li>
+      <li><a href="#people">누가 무엇을 하나</a></li>
+      <li><a href="#booking">예약과 취소</a></li>
+      <li><a href="#waiting">대기</a></li>
+      <li><a href="#pass">이용권과 환불</a></li>
+      <li><a href="#operation">센터 운영</a></li>
+      <li><a href="#status">기능별 현황</a></li>
+      <li><a href="#next">남은 과제</a></li>
+      <li><a href="#decide">결정할 사항</a></li>
+      <li><a href="#dev">개발 전달</a></li>
+    </ol></nav>
+    <div class="toc-links"><a href="/proto/reservation?try=member">회원 화면 써보기</a><a href="/proto/admin/booking?try=admin">관리자 화면 써보기</a></div>
+  </header>
+
+  <main class="plan">
+    <section id="summary" style="margin-top:0">
+      <h1>빈자리는 예약하고,<br>만석이면 순서를 기다립니다</h1>
+      <p class="lead" style="margin-top:18px">OwlFit은 피트니스·필라테스 센터의 수업 예약과 운영을 한곳에서 처리하는 웹 서비스입니다. 예약, 대기, 출결, 매출의 기본 흐름은 만들어졌고, 계정 관리와 환불 신청, 권한 기능을 더 만들어야 합니다.</p>
+      <p class="small">2026년 12월 20일 기준. 구현 상태는 코드를 읽고 판단했습니다.</p>
+
+      <div class="house" aria-labelledby="house-title">
+        <h3 id="house-title" style="margin:0 0 6px">요구사항 38개의 구현 현황</h3>
+        <p style="font-size:15px;margin-bottom:14px">원 하나가 기능 하나입니다. 누르면 이름과 남은 내용이 나옵니다.</p>
+        <div class="house-count" id="counts" role="group" aria-label="상태로 골라 보기"></div>
+        <div class="row"><span>회원</span><div class="row-seats" data-who="회원"></div></div>
+        <div class="row"><span>관리자</span><div class="row-seats" data-who="관리자"></div></div>
+        <p class="seat-info" id="seat-info" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section id="people">
+      <h2>누가 무엇을 하나</h2>
+      <div class="two">
+        <div><h3>회원</h3><ul class="plain">
+          <li>센터와 날짜를 골라 수업을 예약합니다.</li>
+          <li>만석인 수업은 대기를 신청합니다.</li>
+          <li>예약과 출석 내역, 남은 이용 횟수를 확인합니다.</li>
+          <li>이용권을 일시정지하고 예상 환불액을 봅니다.</li>
+        </ul><a class="try-link" href="/proto/reservation?try=member">회원 화면 써보기</a></div>
+        <div><h3>관리자</h3><ul class="plain">
+          <li>센터, 강사, 수업, 이용권을 등록합니다.</li>
+          <li>날짜별 수업을 만들고 예약 회원을 확인합니다.</li>
+          <li>출석과 결석을 기록합니다.</li>
+          <li>이용권 발급과 환불을 처리하고 매출을 봅니다.</li>
+        </ul><a class="try-link" href="/proto/admin/booking?try=admin">관리자 화면 써보기</a></div>
+      </div>
+      <p style="margin-top:28px">로그인 화면에서 회원과 관리자를 구분합니다. 고른 구분이 실제 권한과 다르면 로그인할 수 없습니다. 카카오 로그인은 회원만 사용합니다.</p>
+    </section>
+
+    <section id="booking">
+      <h2>예약과 취소</h2>
+      <p>회원이 예약 버튼을 누르면 아래 순서로 확인합니다. 하나라도 걸리면 예약하지 않고 이유를 알려 줍니다.</p>
+      <ol class="steps">
+        <li>로그인한 회원인지 확인합니다.</li>
+        <li>수업이 이미 시작했는지 확인합니다.</li>
+        <li>이미 예약했거나 대기 중인 수업인지 확인합니다.</li>
+        <li>정원이 남았는지 확인합니다. 여러 명이 동시에 눌러도 정원을 넘지 않습니다.</li>
+        <li>먼저 기다린 회원이 있는지 확인합니다. 대기자가 있으면 빈자리는 대기자 몫입니다.</li>
+        <li>예약을 저장합니다.</li>
+      </ol>
+      <h3>취소는 센터가 정한 시간까지</h3>
+      <p>본인 예약만 취소할 수 있고, 센터가 정한 시간이 지나면 거절합니다. 예를 들어 취소 가능 시간이 180분이면 19시 수업은 16시까지 취소할 수 있습니다. 취소하면 이용 횟수가 돌아오고, 대기자 처리를 시작합니다.</p>
+      <a class="try-link" href="/proto/mypage?try=member">마이페이지에서 취소해 보기</a>
+    </section>
+
+    <section id="waiting">
+      <h2>대기</h2>
+      <p>정원이 찼거나 이미 대기자가 있는 수업에만 대기를 신청할 수 있습니다. 대기 인원과 확정 방식은 센터마다 다르게 정합니다.</p>
+      <div class="two">
+        <div><h3>자동 확정</h3><p>빈자리가 나면 먼저 신청한 회원부터 예약을 확정하고 메일로 알립니다.</p></div>
+        <div><h3>수동 확정</h3><p>빈자리가 나면 대기자 모두에게 예약 링크를 메일로 보냅니다. 링크에서 먼저 예약한 회원이 자리를 얻습니다.</p></div>
+      </div>
+      <p style="margin-top:24px">출석을 저장하면 그 수업의 대기 목록은 삭제합니다. 프로토타입의 <b>체험 메뉴</b>에서 빈자리가 난 상황을 두 방식으로 볼 수 있습니다.</p>
+      <a class="try-link" href="/proto/reservation?try=member">대기 신청해 보기</a>
+    </section>
+
+    <section id="pass">
+      <h2>이용권과 환불</h2>
+      <h3 style="margin-top:0">남은 횟수</h3>
+      <p class="formula">남은 횟수 = 제공 횟수 - 이용 기간에 예약했거나 출결을 기록한 수업 수</p>
+      <p style="margin-top:12px">같은 수업은 한 번만 셉니다. 결석도 횟수에 포함합니다. 한 회원의 이용권 기간은 서로 겹칠 수 없습니다.</p>
+      <h3>일시정지</h3>
+      <p>이용권마다 정해진 일수 안에서 등록합니다. 지금은 기간만 기록하고 만료일은 늘리지 않습니다.</p>
+      <h3>환불액</h3>
+      <p class="formula">환불액 = 구매 금액 × 남은 기간과 남은 횟수 중 낮은 비율</p>
+      <p style="margin-top:12px">42만 원 이용권의 기간이 60%, 횟수가 50% 남았다면 낮은 쪽인 50%를 적용해 21만 원입니다. 횟수 제한이 없는 이용권은 기간만 봅니다. 남은 비율이 센터 기준 이하이면 환불할 수 없습니다.</p>
+      <p>회원은 예상 환불액만 볼 수 있고, 환불 처리는 관리자가 합니다. 실제 카드 결제는 취소되지 않습니다.</p>
+      <a class="try-link" href="/proto/admin/member/detail?id=g5&amp;centerId=1&amp;try=admin">환불 처리해 보기</a>
+    </section>
+
+    <section id="operation">
+      <h2>센터 운영</h2>
+      <h3 style="margin-top:0">수업을 한 번 등록하면 날짜별 수업이 생깁니다</h3>
+      <p>관리자는 요일, 시간, 정원, 강사를 담은 수업을 등록합니다. 매일 새벽 1시에 앞으로 열릴 날짜별 수업을 만들며, 기본 기간은 14일입니다. 이미 만든 날짜별 수업은 원래 수업을 바꿔도 그대로 유지합니다.</p>
+      <h3>출결</h3><p>수업마다 예약한 회원의 출석과 결석을 기록합니다.</p>
+      <h3>매출</h3>
+      <p class="formula">순매출 = 결제일 기준 판매 금액 - 환불일 기준 환불 금액</p>
+      <h3>센터마다 다르게 정하는 값</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>설정</th><th>영향을 주는 곳</th></tr></thead>
+        <tbody>
+          <tr><th>취소 가능 시간</th><td>회원의 예약 취소</td></tr>
+          <tr><th>대기 인원, 확정 방식</th><td>대기 신청과 빈자리 처리</td></tr>
+          <tr><th>환불 기준 비율</th><td>환불 가능 여부</td></tr>
+          <tr><th>수업 생성 기간과 요일</th><td>날짜별 수업 자동 생성</td></tr>
+          <tr><th>메일 제목과 내용</th><td>이용권 만료, 빈자리, 예약 확정 안내</td></tr>
+        </tbody></table></div>
+      <a class="try-link" href="/proto/admin/setting?try=admin">센터 설정 바꿔 보기</a>
+    </section>
+
+    <section id="status">
+      <h2>기능별 현황</h2>
+      <p>PRD v1.3의 상세 기능을 38개로 묶어 현재 코드와 비교했습니다. 일부만 있거나 설정이 실제 동작에 반영되지 않으면 ‘부분’으로 표시했습니다.</p>
+      <div id="tables"></div>
+      <h3>이번 범위에서 미룬 기능</h3>
+      <p>노쇼 정책, 강사 정산, 쿠폰·할인권, 정기예약, QR 체크인, 공지 이미지 AI 생성</p>
+    </section>
+
+    <section id="next">
+      <h2>남은 과제</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>순위</th><th>할 일</th></tr></thead>
+        <tbody>
+          <tr><th>먼저</th><td><ul class="plain"><li>로그인 화면의 회원가입이 실제로 저장되게 연결</li><li>관리자가 회원 예약을 취소하는 기능</li><li>아이디 찾기와 비밀번호 재설정</li></ul></td></tr>
+          <tr><th>다음</th><td><ul class="plain"><li>예약 오픈 기준을 예약 가능 여부에 반영</li><li>카카오 첫 로그인 때 이메일과 연락처 받기</li><li>오너·매니저·강사 권한 완성</li><li>예약 취소 이력 보관</li><li>이용권 만료 메일 자동 발송</li><li>회원 환불 신청과 관리자 승인</li></ul></td></tr>
+          <tr><th>나중</th><td><ul class="plain"><li>공지·이벤트 관리와 알림함</li><li>첫 화면을 빨리 열기 위한 화면 코드 분할</li></ul></td></tr>
+        </tbody></table></div>
+    </section>
+
+    <section id="decide">
+      <h2>결정할 사항</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>정할 것</th><th>현재 상태</th></tr></thead>
+        <tbody>
+          <tr><th>환불 계산식</th><td>PRD는 남은 횟수를 기준으로 수수료를 뺍니다. 코드는 기간과 횟수 중 낮은 비율을 쓰고 수수료가 없습니다.</td></tr>
+          <tr><th>일시정지한 만큼 만료일을 늘릴지</th><td>늘리지 않습니다.</td></tr>
+          <tr><th>이용권 없는 회원의 예약</th><td>화면에서는 막지만 서버 규칙은 정해지지 않았습니다.</td></tr>
+          <tr><th>카카오 계정과 기존 계정 통합</th><td>서로 다른 계정으로 저장합니다.</td></tr>
+          <tr><th>서버와 DB를 운영할 곳</th><td>정해지지 않았습니다.</td></tr>
+          <tr><th>서비스 이름</th><td>OwlFit, 부엉이 연구소, OWL BOOKING을 함께 쓰고 있습니다.</td></tr>
+        </tbody></table></div>
+    </section>
+
+    <section id="dev">
+      <h2>개발 전달</h2>
+      <h3 style="margin-top:0">프로토타입이 실제 서비스와 다른 점</h3>
+      <ul class="plain">
+        <li>화면은 실제 코드를 그대로 사용하고, 서버 응답만 브라우저 안의 샘플 데이터로 바꿨습니다.</li>
+        <li>관리자의 회원 예약 취소가 동작합니다. 현재 서버는 이 요청을 거절합니다.</li>
+        <li>메일을 보내지 않습니다. 빈자리 메일의 예약 링크는 체험 메뉴에서 엽니다.</li>
+        <li>카카오 로그인은 카카오로 이동하지 않고 샘플 회원으로 로그인합니다.</li>
+        <li>대시보드의 매출, 증감률, 알림, 오늘의 수업과 마이페이지의 공지·이벤트는 화면 코드에 적혀 있는 예시입니다. 샘플 데이터와 숫자가 다를 수 있습니다.</li>
+      </ul>
+      <h3>사용 기술</h3>
+      <div class="table-wrap"><table><tbody>
+        <tr><th>화면</th><td>React 19, Vite, Ant Design, React Router, Day.js, Axios</td></tr>
+        <tr><th>서버</th><td>Java 17, Spring Boot 4, Spring Data JPA, Spring Security</td></tr>
+        <tr><th>데이터</th><td>MySQL</td></tr>
+      </tbody></table></div>
+      <h3>주요 데이터</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>이름</th><th>내용</th></tr></thead>
+        <tbody>
+          <tr><th>센터 <code>Center</code></th><td>운영 설정, 강사, 이용권 상품, 수업, 소속 회원을 가집니다.</td></tr>
+          <tr><th>수업 <code>Program</code></th><td>요일, 시간, 정원, 강사를 담은 기준 정보입니다.</td></tr>
+          <tr><th>날짜별 수업 <code>RealProgram</code></th><td>특정 날짜에 열리는 수업입니다. 예약, 대기, 출결이 연결됩니다.</td></tr>
+          <tr><th>보유 이용권 <code>MemberMembership</code></th><td>회원이 산 이용권입니다. 일시정지와 환불 기록이 연결됩니다.</td></tr>
+        </tbody></table></div>
+      <h3>주요 API</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>경로</th><th>기능</th></tr></thead>
+        <tbody>
+          <tr><td><code>/api/member</code></td><td>로그인, 가입, 마이페이지</td></tr>
+          <tr><td><code>/api/centers</code></td><td>센터 목록과 예약 정책</td></tr>
+          <tr><td><code>/api/realprograms</code></td><td>날짜별 수업 조회, 생성, 수정, 삭제</td></tr>
+          <tr><td><code>/api/bookings</code></td><td>예약, 내 예약, 취소</td></tr>
+          <tr><td><code>/api/waitlists</code></td><td>대기 신청, 취소, 확정</td></tr>
+          <tr><td><code>/api/attendance</code></td><td>출결 조회와 저장</td></tr>
+          <tr><td><code>/api/admin/*</code></td><td>센터, 강사, 수업, 회원, 이용권, 매출, 설정</td></tr>
+        </tbody></table></div>
+      <p style="margin-top:18px">전체 문서와 코드는 <a href="https://github.com/parkchanmi/owl_booking">GitHub 저장소</a>에 있습니다.</p>
+    </section>
+  </main>
+</div>
+<script>
+  const DONE = '구현', PART = '부분', NONE = '미구현';
+  const look = { [DONE]: 'taken', [PART]: 'half', [NONE]: '' };
+  const features = {
+    회원: [
+      ['회원·관리자 구분 로그인', DONE], ['로그인 결과 안내', PART, '계정 상태별 안내가 필요합니다.'], ['카카오 로그인', DONE],
+      ['카카오 첫 로그인 때 필수 정보 입력', NONE, '닉네임만 저장합니다. 이메일과 연락처를 받아야 합니다.'], ['카카오 계정 연동·해제', NONE, '기존 계정과 연결하는 규칙이 필요합니다.'],
+      ['회원가입', PART, '로그인 화면의 가입을 실제 저장에 연결하고 이메일 인증을 보완해야 합니다.'], ['아이디 찾기·비밀번호 재설정', NONE],
+      ['수업 예약, 정책 동의, 완료 안내', DONE], ['예약 취소, 대기 신청·해제', DONE], ['예약·출석·결석 내역', DONE], ['이용권 내역', DONE],
+      ['환불 신청', PART, '예상 금액만 볼 수 있습니다. 신청과 처리 기능이 필요합니다.'],
+    ],
+    관리자: [
+      ['관리자 가입', PART, '로그인 화면의 가입은 저장되지 않습니다.'], ['센터 조회·검색·추가·편집·주소 검색', DONE], ['센터 삭제·상태 변경', PART, '삭제만 할 수 있고 운영 상태가 없습니다.'],
+      ['강사 조회·검색·추가·편집', DONE], ['강사 삭제·비활성', PART, '삭제만 할 수 있습니다. 비활성과 영향 안내가 필요합니다.'], ['수업 관리와 중지', DONE],
+      ['날짜별 수업 생성·조회', DONE], ['예약 오픈 기준', PART, '설정은 저장하지만 예약 가능 여부에 반영하지 않습니다.'], ['예약 회원 관리', PART, '관리자의 예약 취소를 서버가 거절합니다.'],
+      ['예약 취소 정책', PART, '취소 가능 시간만 정할 수 있습니다. 관리자 기준, 안내 문구, 예외가 필요합니다.'], ['대기 정책', DONE], ['이용권 조회·검색·추가·편집', DONE],
+      ['이용권 삭제·판매중지', PART, '사용과 만료 상태만 있고 판매중지가 없습니다.'], ['환불액 자동 계산', PART, '계산식이 PRD와 다르고 수수료가 없습니다.'], ['환불 정책 수동 적용', NONE],
+      ['센터 회원 조회·검색·추가·탈퇴', DONE], ['센터 회원 정보 편집', PART, '이메일과 연락처만 고칠 수 있습니다.'], ['회원별 이용권 부여·변경·삭제', PART, '부여, 변경, 환불은 되고 삭제가 없습니다.'],
+      ['회원 대량 추가·내보내기', NONE, '선택 기능입니다.'], ['매출 집계', DONE], ['매출 리포트 필터', PART, '기간과 이용권명으로만 찾을 수 있습니다. 일·주·월 집계와 수업 유형 필터가 필요합니다.'],
+      ['대기 메일 자동 발송', DONE], ['이용권 만료 메일 자동 발송', PART, '대상은 자동으로 고르지만 관리자가 직접 보내야 합니다.'], ['메일 내용 설정', DONE],
+      ['역할별 메뉴 권한·사용자 지정', PART, '설정 저장까지 만들었습니다.'], ['센터별 권한 이름 변경', PART, '권한 설정 화면에만 보입니다.'],
+    ],
+  };
+  const everything = Object.values(features).flat();
+  const info = document.getElementById('seat-info');
+  const counts = document.getElementById('counts');
+  let chosen = null;
+
+  counts.innerHTML = [DONE, PART, NONE].map((state) => `<button type="button" aria-pressed="false" data-state="${state}"><i class="seat ${look[state]}"></i>${state} ${everything.filter((row) => row[1] === state).length}</button>`).join('');
+  document.querySelectorAll('.row-seats').forEach((box) => {
+    box.innerHTML = features[box.dataset.who].map(([name, state], i) => `<button type="button" aria-pressed="false" aria-label="${name}, ${state}" title="${name}" data-index="${i}" data-state="${state}"><i class="seat ${look[state]}"></i></button>`).join('');
+    box.addEventListener('click', (event) => {
+      const seat = event.target.closest('button');
+      if (!seat) return;
+      document.querySelectorAll('.row-seats button').forEach((item) => item.setAttribute('aria-pressed', item === seat));
+      const [name, state, left] = features[box.dataset.who][seat.dataset.index];
+      info.innerHTML = `<b>${name}</b> (${state})<br>${left ?? (state === DONE ? '요구한 동작의 코드가 있습니다.' : '아직 만들지 않았습니다.')}`;
+    });
+  });
+  counts.addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    chosen = chosen === button.dataset.state ? null : button.dataset.state;
+    counts.querySelectorAll('button').forEach((item) => item.setAttribute('aria-pressed', item.dataset.state === chosen));
+    document.querySelectorAll('.row-seats button').forEach((seat) => seat.classList.toggle('dim', chosen !== null && seat.dataset.state !== chosen));
+  });
+
+  document.getElementById('tables').innerHTML = Object.entries(features).map(([who, rows]) => `<h3>${who}</h3><div class="table-wrap" style="margin-top:0"><table class="features"><thead><tr><th>기능</th><th>상태</th><th>남은 내용</th></tr></thead><tbody>${rows.map(([name, state, left]) => `<tr><th>${name}</th><td><span class="tag"><i class="seat ${look[state]}"></i>${state}</span></td><td>${left ?? ''}</td></tr>`).join('')}</tbody></table></div>`).join('');
+
+  // 읽고 있는 장을 목차에 표시한다.
+  const links = [...document.querySelectorAll('.toc ol a')];
+  const sections = links.map((link) => document.querySelector(link.hash));
+  const list = document.querySelector('.toc ol');
+  const mark = () => {
+    const bottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    const passed = sections.filter((section) => section.getBoundingClientRect().top < 140);
+    const index = bottom ? sections.length - 1 : Math.max(0, passed.length - 1);
+    links.forEach((link, i) => {
+      if (i !== index) link.removeAttribute('aria-current');
+      else if (!link.hasAttribute('aria-current')) {
+        link.setAttribute('aria-current', 'true');
+        list.scrollLeft = link.offsetLeft - list.offsetLeft - 16;
+      }
+    });
+  };
+  window.addEventListener('scroll', mark, { passive: true });
+  mark();
+</script>
+</body>
+</html>
