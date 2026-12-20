@@ -1344,4 +1344,101 @@
     position: static;
     min-height: auto;
   }
+  .booking-workspace-grid {
+    min-height: 0;
+  }
+  .booking-right-col {
+    scroll-margin-top: 12px;
+  }
+  /* 목록 아래에 놓이므로 고른 수업이 있을 때만 보여 준다. */
+  .booking-right-col:has(.panel-empty-view) {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .booking-workspace-main {
+    padding: 0 16px 32px;
+  }
+  .booking-workspace-grid {
+    gap: 24px;
+  }
+  .booking-hero-header {
+    margin-bottom: 16px;
+  }
+  .booking-hero-header h1 {
+    font-size: 24px;
+  }
+  .date-selector-card {
+    padding: 16px 12px;
+  }
+  .date-selector-card__top {
+    flex-wrap: wrap;
+    gap: 10px 8px;
+  }
+  .calendar-month-nav {
+    gap: 6px;
+  }
+  .calendar-nav-arrow {
+    flex-shrink: 0;
+  }
+  .calendar-month-title {
+    font-size: 16px;
+    white-space: nowrap;
+  }
+  .calendar-action-group {
+    gap: 6px;
+  }
+  .btn-today-pill,
+  .view-segment-btn {
+    padding-left: 8px;
+    padding-right: 8px;
+    white-space: nowrap;
+  }
+  .today-dot {
+    display: none;
+  }
+  .weekly-strip-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0;
+  }
+  .class-schedule-card {
+    padding: 14px;
+    gap: 12px;
+  }
+  .class-card-meta {
+    flex: 1;
+    min-width: 0;
+    gap: 12px;
+  }
+  .class-card-text {
+    min-width: 0;
+    word-break: keep-all;
+  }
+  /* 시간이 여러 개면 두 개씩 줄을 바꾼다. */
+  .class-card-slots {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 176px;
+  }
+  .ticket-pass-card__bottom {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+  .ticket-expire-date,
+  .ticket-change-btn {
+    white-space: nowrap;
+  }
+  .booking-hero-header p,
+  .success-subtext {
+    word-break: keep-all;
+  }
+  .booking-confirm-panel {
+    padding: 20px;
+    border-radius: 24px;
+  }
+  .booking-workspace-footer__inner {
+    flex-direction: column;
+    gap: 12px;
+  }
 }

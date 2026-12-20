@@ -13,13 +13,10 @@ ul, ol { padding: 0; list-style: none; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--wait); outline-offset: 3px; }
 
-/* 좌석: 시작 화면의 시간표와 기획서의 구현 현황이 함께 쓴다 */
+/* 좌석: 기획서의 구현 현황에서 쓴다 */
 .seat { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--violet); }
 .seat.taken { background: var(--violet); }
 .seat.half { background: linear-gradient(90deg, var(--violet) 50%, transparent 50%); }
-.seat.waiting { border-color: var(--wait); background: var(--wait); }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; }
-.legend li { display: flex; align-items: center; gap: 6px; }
 
 /* 시작 화면 */
 .home { background: var(--violet); color: #fff; }
@@ -39,15 +36,20 @@ a { color: inherit; }
 .board { background: var(--mist); color: var(--ink); padding: clamp(20px, 3vw, 40px); display: flex; flex-direction: column; justify-content: center; min-width: 0; }
 .board-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 8px 24px; margin-bottom: 16px; }
 .board h2 { font-size: 20px; }
-.week { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
-.day { background: var(--paper); min-width: 0; }
-.day h3 { padding: 8px 10px; font-size: 15px; border-bottom: 1px solid var(--line); }
-.slot { padding: 14px 10px 16px; display: grid; gap: 3px; align-content: start; min-height: 164px; border-bottom: 1px solid var(--mist); }
-.slot:last-child { border-bottom: 0; }
-.slot time { font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
-.slot b { font-size: 15px; line-height: 1.35; }
-.seats { display: flex; flex-wrap: wrap; gap: 3px; margin: 6px 0 2px; max-width: 78px; }
-.state { font-size: 13px; color: var(--soft); }
+.board-head p { font-size: 14px; color: var(--soft); }
+.week { table-layout: fixed; background: var(--paper); border: 1px solid var(--line); }
+.week th, .week td { padding: 0; border: 1px solid var(--line); }
+.week thead th { padding: 8px; font-size: 15px; }
+.week thead th:first-child, .week tbody th { width: 56px; min-width: 0; padding: 10px 0 10px 8px; font-size: 14px; font-weight: 400; color: var(--soft); font-variant-numeric: tabular-nums; }
+.week td { height: 72px; }
+.week td:empty { background: #f8f6fc; }
+.week a { display: grid; gap: 2px; align-content: start; height: 100%; padding: 10px 8px; text-decoration: none; line-height: 1.35; }
+.week a:hover { background: var(--mist); }
+.week a:focus-visible { outline-color: var(--wait); outline-offset: -3px; }
+.week b { font-size: 14px; }
+.week a span { font-size: 13px; color: var(--soft); }
+.week a .full { color: var(--wait-text); font-weight: 600; }
+.day-picker { display: none; }
 .missing { min-height: 100vh; display: grid; align-content: center; gap: 12px; padding: 32px; max-width: 720px; }
 
 /* 기획서 */
@@ -106,13 +108,22 @@ code { font-family: Consolas, 'D2Coding', monospace; font-size: .92em; backgroun
 .seat-info { margin-top: 14px; min-height: 3.6em; font-size: 15px; }
 .tag { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
 
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .lobby { grid-template-columns: 1fr; min-height: 0; }
   .lobby-text { padding-block: 32px; }
   .home h1 { margin-top: 20px; }
-  .week { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .day:nth-child(n + 4) { display: none; }
-  .plan-shell { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .day-picker { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 12px; }
+  .day-picker button { min-height: 44px; padding: 0; font: inherit; color: inherit; background: none; border: 0; border-bottom: 3px solid var(--line); cursor: pointer; }
+  .day-picker button[aria-pressed='true'] { border-bottom-color: var(--violet); color: var(--violet); font-weight: 700; }
+  .week thead, .week td:not(.chosen), .week tr.off { display: none; }
+  .week td { height: auto; }
+  .week a { grid-template-columns: 1fr auto; align-items: baseline; gap: 12px; padding: 14px 12px; }
+  .week b { font-size: 16px; }
+  .week a span { font-size: 14px; }
+}
+@media (max-width: 900px) {  .plan-shell { grid-template-columns: minmax(0, 1fr); }
   html { scroll-padding-top: 84px; }
   .toc { position: sticky; z-index: 5; height: auto; overflow: visible; padding: 10px 16px; flex-direction: row; align-items: center; gap: 14px; border-bottom: 1px solid var(--line); }
   .toc .brand span { display: none; }
