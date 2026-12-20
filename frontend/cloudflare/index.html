@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="피트니스 센터 수업 예약 서비스 OwlFit의 기획서와 프로토타입">
+<title>OwlFit 기획서와 프로토타입</title>
+<link rel="icon" type="image/svg+xml" href="/proto/favicon.svg">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body class="home">
+<main class="lobby">
+  <section class="lobby-text">
+    <p class="brand"><img src="/proto/favicon.svg" alt="" width="36" height="36">OwlFit</p>
+    <h1>센터 수업을 예약하고 운영하는 서비스</h1>
+    <p class="lead">회원은 빈자리를 예약하거나 대기하고, 관리자는 수업과 회원, 이용권을 관리합니다. 기획서를 읽고 화면을 직접 눌러 볼 수 있습니다.</p>
+    <nav class="doors" aria-label="열어 볼 내용">
+      <a href="/plan/"><strong>기획서 읽기</strong><span>예약 규칙, 구현 현황, 결정할 사항</span></a>
+      <a href="/proto/reservation?try=member"><strong>회원 화면 써보기</strong><span>수업 예약, 대기, 취소, 이용권 확인</span></a>
+      <a href="/proto/admin/booking?try=admin"><strong>관리자 화면 써보기</strong><span>스케줄, 출결, 회원, 매출 관리</span></a>
+    </nav>
+    <p class="small">프로토타입은 샘플 데이터로 움직이며 로그인이 필요 없습니다. 2026년 12월 20일 업데이트</p>
+  </section>
+  <section class="board" aria-labelledby="board-title">
+    <div class="board-head">
+      <h2 id="board-title">한 주 시간표</h2>
+      <ul class="legend"><li><i class="seat taken"></i>예약</li><li><i class="seat"></i>빈자리</li><li><i class="seat waiting"></i>대기</li></ul>
+    </div>
+    <div id="week" class="week"></div>
+  </section>
+</main>
+<script>
+  // [요일, 시작, 수업, 정원, 예약, 대기] 샘플 시간표
+  const days = ['월', '화', '수', '목', '금', '토'];
+  const classes = [
+    [0, '10:00', '기구 필라테스', 8, 6, 0], [0, '18:00', '매트 필라테스', 10, 7, 0], [0, '20:00', '소도구 필라테스', 8, 8, 3],
+    [1, '07:30', '아침 요가', 12, 5, 0], [1, '18:00', '매트 필라테스', 10, 4, 0], [1, '19:00', '저녁 스피닝', 15, 13, 0],
+    [2, '10:00', '기구 필라테스', 8, 8, 1], [2, '19:00', '저녁 스피닝', 15, 9, 0], [2, '20:00', '소도구 필라테스', 8, 8, 2],
+    [3, '07:30', '아침 요가', 12, 10, 0], [3, '14:00', '1:1 PT', 1, 1, 0], [3, '19:00', '저녁 스피닝', 15, 15, 4],
+    [4, '10:00', '기구 필라테스', 8, 3, 0], [4, '18:00', '매트 필라테스', 10, 8, 0], [4, '20:00', '소도구 필라테스', 8, 8, 1],
+    [5, '11:00', '주말 요가', 12, 11, 0], [5, '14:00', '1:1 PT', 1, 0, 0], [5, '18:00', '매트 필라테스', 10, 2, 0],
+  ];
+  document.getElementById('week').innerHTML = days.map((name, day) => `<div class="day"><h3>${name}</h3>${classes.filter((row) => row[0] === day).map(([, time, title, size, booked, waiting]) => {
+    const seats = Array.from({ length: size }, (_, i) => `<i class="seat${i < booked ? ' taken' : ''}"></i>`).join('') + '<i class="seat waiting"></i>'.repeat(waiting);
+    const state = booked < size ? `${size - booked}자리 남음` : waiting ? `대기 ${waiting}명` : '마감';
+    return `<div class="slot"><time>${time}</time><b>${title}</b><span class="seats" aria-hidden="true">${seats}</span><span class="state">${state}</span></div>`;
+  }).join('')}</div>`).join('');
+</script>
+</body>
+</html>

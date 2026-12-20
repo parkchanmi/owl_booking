@@ -15,6 +15,8 @@
 ```
 owl/
 ├── frontend/                  # React (Vite)
+│   ├── cloudflare/            # 시작 화면, 웹 기획서 (owl-booking.pages.dev)
+│   └── prototype/             # 프로토타입용 샘플 데이터
 └── backend/                   # Spring Boot
 ```
 

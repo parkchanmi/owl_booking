@@ -107,27 +107,34 @@ cd backend
 
 | 영역 | 배포 위치 | 상태 |
 |---|---|---|
-| 화면 | Cloudflare Pages | <https://owl-booking.pages.dev> |
+| 시작 화면, 기획서, 프로토타입 | Cloudflare Pages | <https://owl-booking.pages.dev> |
 | 서버 | Java 실행 환경이 있는 별도 호스팅 | 미정 |
 | DB | MySQL 호스팅 | 미정 |
 
 Cloudflare Pages는 정적 파일과 JavaScript 함수를 실행하므로 Spring Boot 서버를 올릴 수 없다.
 
-서버가 없는 동안 `/api` 요청은 `frontend/cloudflare/_worker.js`가 처리한다. 로그인 여부 조회에는 비로그인(401), 나머지 요청에는 서버 미연결(503)을 응답한다.
+서버가 없는 동안에는 실제 화면 코드에 샘플 데이터를 붙인 프로토타입을 제공한다. 샘플 데이터는 브라우저 탭에만 저장한다.
 
-### 화면 재배포
+| 주소 | 내용 | 원본 |
+|---|---|---|
+| `/` | 시작 화면 | `frontend/cloudflare/index.html` |
+| `/plan/` | 웹 기획서 | `frontend/cloudflare/plan/index.html` |
+| `/proto/` | 프로토타입 | `frontend/src`, 샘플 응답은 `frontend/prototype` |
 
-`npm run build`는 결과물을 Spring 폴더에도 복사하므로, Cloudflare 배포에는 아래 명령을 사용한다.
+웹 기획서는 [서비스 기획서](SERVICE_PLAN.md)를 바탕으로 따로 작성했으므로, 내용을 바꾸면 두 파일을 함께 수정한다.
+
+### 재배포
+
+`npm run build:site`는 세 주소의 파일을 `dist-site`에 모은다. 서비스용 `npm run build`에는 샘플 데이터가 포함되지 않는다.
 
 ```powershell
 cd frontend
-npx vite build
-Copy-Item cloudflare/_worker.js dist/_worker.js
-npx wrangler pages deploy dist --project-name owl-booking --branch main
+npm run build:site
+npx wrangler pages deploy dist-site --project-name owl-booking --branch main
 ```
 
 ### 서버 연결 시 변경할 항목
 
-1. `_worker.js`가 `/api` 요청을 서버 주소로 전달하도록 변경한다. 화면과 API의 주소가 같아져 세션 쿠키를 그대로 쓸 수 있다.
+1. 서비스 화면을 올릴 주소를 정하고, 그 주소의 `/api` 요청을 서버로 전달한다. 화면과 API의 주소가 같아져 세션 쿠키를 그대로 쓸 수 있다.
 2. 서버의 `app.frontend-url`, `kakao.redirect-uri`와 카카오 개발자 콘솔의 Redirect URI를 배포 주소로 변경한다.
 3. 운영용 설정을 분리하고 배포 전 점검을 완료한다.
