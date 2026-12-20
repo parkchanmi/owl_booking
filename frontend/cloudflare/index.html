@@ -24,28 +24,43 @@
   </section>
   <section class="board" aria-labelledby="board-title">
     <div class="board-head">
-      <h2 id="board-title">한 주 시간표</h2>
-      <ul class="legend"><li><i class="seat taken"></i>예약</li><li><i class="seat"></i>빈자리</li><li><i class="seat waiting"></i>대기</li></ul>
+      <h2 id="board-title">한 주 시간표 예시</h2>
+      <p>수업을 누르면 회원 예약 화면이 열립니다.</p>
     </div>
-    <div id="week" class="week"></div>
-  </section>
-</main>
+    <div id="day-picker" class="day-picker" role="group" aria-label="요일 선택"></div>
+    <table id="week" class="week" aria-labelledby="board-title"></table>
+  </section></main>
 <script>
-  // [요일, 시작, 수업, 정원, 예약, 대기] 샘플 시간표
-  const days = ['월', '화', '수', '목', '금', '토'];
+  // 프로토타입 강남점의 수업과 같은 이름, 시간, 정원을 쓴다. 요일마다 [예약, 대기] 인원을 적는다.
+  const days = ['월', '화', '수', '목', '금', '토', '일'];
   const classes = [
-    [0, '10:00', '기구 필라테스', 8, 6, 0], [0, '18:00', '매트 필라테스', 10, 7, 0], [0, '20:00', '소도구 필라테스', 8, 8, 3],
-    [1, '07:30', '아침 요가', 12, 5, 0], [1, '18:00', '매트 필라테스', 10, 4, 0], [1, '19:00', '저녁 스피닝', 15, 13, 0],
-    [2, '10:00', '기구 필라테스', 8, 8, 1], [2, '19:00', '저녁 스피닝', 15, 9, 0], [2, '20:00', '소도구 필라테스', 8, 8, 2],
-    [3, '07:30', '아침 요가', 12, 10, 0], [3, '14:00', '1:1 PT', 1, 1, 0], [3, '19:00', '저녁 스피닝', 15, 15, 4],
-    [4, '10:00', '기구 필라테스', 8, 3, 0], [4, '18:00', '매트 필라테스', 10, 8, 0], [4, '20:00', '소도구 필라테스', 8, 8, 1],
-    [5, '11:00', '주말 요가', 12, 11, 0], [5, '14:00', '1:1 PT', 1, 0, 0], [5, '18:00', '매트 필라테스', 10, 2, 0],
+    ['07:30', '아침 요가', 12, { 화: [5, 0], 목: [10, 0] }],
+    ['10:00', '기구 필라테스 베이직', 8, { 월: [6, 0], 수: [8, 1], 금: [3, 0] }],
+    ['11:00', '주말 요가', 12, { 토: [11, 0], 일: [7, 0] }],
+    ['14:00', '1:1 PT', 1, { 화: [0, 0], 목: [1, 0], 토: [0, 0] }],
+    ['18:00', '매트 필라테스', 10, { 월: [7, 0], 화: [4, 0], 수: [6, 0], 목: [9, 0], 금: [8, 0], 토: [2, 0], 일: [5, 0] }],
+    ['19:00', '저녁 스피닝', 15, { 월: [11, 0], 화: [13, 0], 수: [9, 0], 목: [15, 4], 금: [12, 0] }],
+    ['20:00', '소도구 필라테스', 8, { 월: [8, 3], 화: [8, 1], 수: [8, 2], 목: [8, 2], 금: [8, 1] }],
   ];
-  document.getElementById('week').innerHTML = days.map((name, day) => `<div class="day"><h3>${name}</h3>${classes.filter((row) => row[0] === day).map(([, time, title, size, booked, waiting]) => {
-    const seats = Array.from({ length: size }, (_, i) => `<i class="seat${i < booked ? ' taken' : ''}"></i>`).join('') + '<i class="seat waiting"></i>'.repeat(waiting);
+  const cell = (title, size, count) => {
+    if (!count) return '';
+    const [booked, waiting] = count;
     const state = booked < size ? `${size - booked}자리 남음` : waiting ? `대기 ${waiting}명` : '마감';
-    return `<div class="slot"><time>${time}</time><b>${title}</b><span class="seats" aria-hidden="true">${seats}</span><span class="state">${state}</span></div>`;
-  }).join('')}</div>`).join('');
+    return `<a href="/proto/reservation?try=member"><b>${title}</b><span class="${booked < size ? '' : 'full'}">${state}</span></a>`;
+  };
+  const week = document.getElementById('week');
+  week.innerHTML = `<thead><tr><th scope="col">시간</th>${days.map((day) => `<th scope="col" data-day="${day}">${day}</th>`).join('')}</tr></thead><tbody>${classes.map(([time, title, size, counts]) => `<tr><th scope="row">${time}</th>${days.map((day) => `<td data-day="${day}">${cell(title, size, counts[day])}</td>`).join('')}</tr>`).join('')}</tbody>`;
+
+  // 휴대폰에서는 고른 요일만 보여 준다.
+  const picker = document.getElementById('day-picker');
+  picker.innerHTML = days.map((day) => `<button type="button">${day}</button>`).join('');
+  const show = (chosen) => {
+    [...picker.children].forEach((button) => button.setAttribute('aria-pressed', button.textContent === chosen));
+    week.querySelectorAll('[data-day]').forEach((item) => item.classList.toggle('chosen', item.dataset.day === chosen));
+    week.querySelectorAll('tbody tr').forEach((row) => row.classList.toggle('off', !row.querySelector('.chosen a')));
+  };
+  picker.addEventListener('click', (event) => { if (event.target.closest('button')) show(event.target.textContent); });
+  show('월');
 </script>
 </body>
 </html>
