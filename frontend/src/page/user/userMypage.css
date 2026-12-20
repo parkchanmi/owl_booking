@@ -304,4 +304,104 @@
   color: #18181B !important;
 }
 
+/* 좁은 화면: 달력, 다가오는 일정, 내역, 홍보 배너 순서로 쌓는다. */
+@media (max-width: 1024px) {
+  .mypage-workspace-main {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 20px !important;
+  }
 
+  .mypage-side {
+    display: contents !important;
+  }
+
+  .mypage-side > :last-child {
+    order: 1;
+  }
+
+  .mypage-workspace-main > section {
+    flex: none !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .mypage-workspace-main {
+    padding: 0 16px 32px !important;
+    word-break: keep-all;
+  }
+
+  .mypage-card {
+    padding: 20px 16px !important;
+    border-radius: 20px !important;
+  }
+
+  /* 양쪽 이동 버튼이 글자를 가리지 않게 한다. */
+  .mypage-upcoming-card {
+    padding: 16px 36px !important;
+  }
+
+  .mypage-metrics {
+    gap: 12px !important;
+  }
+
+  .mypage-metrics > div {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .mypage-metrics .anticon {
+    display: none;
+  }
+
+  .mypage-tabs {
+    gap: 12px !important;
+    justify-content: space-between;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .mypage-tabs .sub-tab-btn {
+    flex-shrink: 0;
+    padding-left: 0;
+    padding-right: 0;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .mypage-tabs .sub-tab-btn::after {
+    bottom: 0;
+  }
+
+  .mypage-wrap-row {
+    flex-wrap: wrap;
+    row-gap: 12px !important;
+  }
+
+  .mypage-separator {
+    display: none;
+  }
+
+  .mypage-notice-title {
+    align-items: flex-start !important;
+  }
+
+  .mypage-notice-title > span,
+  .ticket-accordion-card .rounded-md,
+  .ticket-accordion-card .rounded-full {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .ticket-accordion-card,
+  .notice-accordion-card {
+    padding: 16px !important;
+  }
+
+  .mypage-footer {
+    flex-direction: column;
+    gap: 12px;
+    padding: 24px 16px !important;
+  }
+}
