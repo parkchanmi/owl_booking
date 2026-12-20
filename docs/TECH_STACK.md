@@ -123,7 +123,18 @@ Cloudflare Pages는 정적 파일과 JavaScript 함수를 실행하므로 Spring
 
 웹 기획서는 [서비스 기획서](SERVICE_PLAN.md)를 바탕으로 따로 작성했으므로, 내용을 바꾸면 두 파일을 함께 수정한다.
 
-### 재배포
+### 자동 배포
+
+`frontend` 변경이 `main`에 병합되면 GitHub Actions(`.github/workflows/site.yml`)가 테스트와 빌드를 거쳐 배포한다. PR에서는 테스트와 빌드만 한다.
+
+저장소의 Actions 비밀값 두 개가 필요하며, 없으면 배포 단계를 건너뛴다.
+
+| 이름 | 값 |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | `Cloudflare Pages` 편집 권한만 있는 API 토큰 |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare 계정 ID |
+
+### 직접 배포
 
 `npm run build:site`는 세 주소의 파일을 `dist-site`에 모은다. 서비스용 `npm run build`에는 샘플 데이터가 포함되지 않는다.
 
