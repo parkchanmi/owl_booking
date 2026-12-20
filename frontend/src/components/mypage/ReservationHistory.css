@@ -183,3 +183,51 @@
 .reservation-history-filter-popup .ant-select-item-option:last-child {
     margin-bottom: 0;
 }
+
+/* 좁은 화면에서는 표를 카드 목록으로 바꿔 취소 버튼까지 한눈에 보이게 한다. */
+@media (max-width: 640px) {
+    .reservation-history-table .ant-table-content > table {
+        display: block;
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    .reservation-history-table .ant-table-thead,
+    .reservation-history-table .ant-table-measure-row,
+    .reservation-history-table colgroup {
+        display: none;
+    }
+
+    .reservation-history-table .ant-table-tbody,
+    .reservation-history-table .ant-table-placeholder,
+    .reservation-history-table .ant-table-placeholder > td {
+        display: block;
+    }
+
+    .reservation-history-table .ant-table-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px 12px;
+        align-items: center;
+        padding: 16px 0;
+        border-bottom: 1px solid #F4F1FC;
+    }
+
+    .reservation-history .reservation-history-table .ant-table-tbody > tr.ant-table-row > td {
+        padding: 0;
+        border: 0;
+    }
+
+    /* 수업과 상태를 첫 줄, 일시와 취소 버튼을 둘째 줄에 둔다. */
+    .reservation-history-table .ant-table-row > td:nth-child(2) {
+        order: 1;
+    }
+
+    .reservation-history-table .ant-table-row > td:nth-child(3) {
+        justify-self: end;
+    }
+
+    .reservation-history-table .ant-table-row > td:nth-child(4) {
+        order: 2;
+    }
+}

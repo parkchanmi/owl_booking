@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
     Form,
     Checkbox,
@@ -190,6 +190,14 @@ const User = () => {
 
     // 예약 프로세스 상태: 'empty' (State 0) | 'form' (State 1/2) | 'confirmed' (State 3)
     const [panelState, setPanelState] = useState('empty');
+    const confirmPanelRef = useRef(null);
+
+    // 좁은 화면에서는 예약 패널이 수업 목록 아래에 있으므로, 수업을 고르거나 예약이 끝나면 패널로 이동한다.
+    useEffect(() => {
+        if (panelState === 'empty' || !window.matchMedia('(max-width: 1024px)').matches) return;
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        confirmPanelRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    }, [panelState, selectedSlot?.id]);
     const [submitting, setSubmitting] = useState(false);
     const [confirmedData, setConfirmedData] = useState(null);
 
@@ -713,7 +721,7 @@ const User = () => {
                     {/* ============================================== */}
                     {/* RIGHT COLUMN (35% Width) : Sticky Confirmation Card */}
                     {/* ============================================== */}
-                    <aside className="booking-right-col">
+                    <aside className="booking-right-col" ref={confirmPanelRef}>
                         <div className="booking-confirm-panel">
                             {/* [STATE 0: DEFAULT EMPTY STATE] */}
                             {panelState === 'empty' && (

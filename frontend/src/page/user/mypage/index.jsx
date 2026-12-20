@@ -403,7 +403,7 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
                 }}
             >
                 {/* Left Column (320px Anchor Sidebar) */}
-                <aside style={{ width: 320, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <aside className="mypage-side" style={{ width: 320, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
                         {/* Widget 1: Attendance Mini Calendar */}
                         <div
                             style={{
@@ -591,6 +591,7 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
                                     if (!currentClass) return <div style={{ padding: 24, borderRadius: 20, background: '#FFFFFF' }}>{dataLoading ? '일정을 불러오는 중입니다.' : errors.reservations ? '일정을 불러오지 못했습니다.' : '다가오는 예약이 없습니다.'}</div>;
                                     return (
                                         <div
+                                            className="mypage-upcoming-card"
                                             style={{
                                                 width: '100%',
                                                 position: 'relative',
@@ -733,6 +734,7 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
 
                         {/* Greeting & Top 3 Metrics Bar */}
                         <div
+                            className="mypage-card"
                             style={{
                                 background: '#FFFFFF',
                                 borderRadius: 20,
@@ -811,7 +813,7 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
                             </div>
 
                             {/* Bottom Tier: 3 Metrics Distributed Evenly */}
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 24, paddingTop: 4 }}>
+                            <div className="mypage-metrics" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 24, paddingTop: 4 }}>
                                 {/* Metric 1: 이번 달 예약 현황 */}
                                 <div className="bg-transparent border-none p-0" style={{ background: 'transparent', border: 'none', padding: 0 }}>
                                     <div className="flex items-center gap-2 mb-1.5" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
@@ -852,6 +854,7 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
 
                         {/* Tab Buttons & Workspace Container Card */}
                         <div
+                            className="mypage-card"
                             style={{
                                 background: 'rgba(255, 255, 255, 0.98)',
                                 backdropFilter: 'blur(24px)',
@@ -862,7 +865,7 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
                             }}
                         >
                             {/* Sub-Tab Header Navigation */}
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 28, borderBottom: '1px solid #EDE9FE', marginBottom: 20 }}>
+                            <div className="mypage-tabs" style={{ display: 'flex', alignItems: 'center', gap: 28, borderBottom: '1px solid #EDE9FE', marginBottom: 20 }}>
                                 <button
                                     type="button"
                                     className={`sub-tab-btn ${activeTab === 'reservations' ? 'active' : ''}`}
@@ -900,7 +903,7 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
                             {activeTab === 'passes' && (
                                 <div>
                                     {/* Top Switcher Bar */}
-                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+                                    <div className="mypage-wrap-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
                                         <div style={{ display: 'flex', alignItems: 'center' }}>
                                             <h3 className="text-lg font-bold text-[#18181B] tracking-tight" style={{ fontWeight: 700, fontSize: 18, color: '#18181B', margin: 0, letterSpacing: '-0.02em' }}>
                                                 보유 이용권 목록
@@ -1018,13 +1021,13 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
 
                                                             {/* 3) 하단 서브 정보 (인라인 한 줄) */}
                                                             <div
-                                                                className="text-xs text-[#71717A] flex items-center gap-2"
+                                                                className="text-xs text-[#71717A] flex items-center gap-2 mypage-wrap-row"
                                                                 style={{ fontSize: 12, color: '#71717A', display: 'flex', alignItems: 'center', gap: 8 }}
                                                             >
                                                                 <span>
                                                                     잔여 횟수: <strong className="font-bold text-[#7C3AED] font-num" style={{ color: '#7C3AED', fontWeight: 800 }}>{pass.remainingCount == null ? '횟수 제한 없음' : pass.remainingCount + '회'}</strong>{pass.totalCount == null ? '' : ' / ' + pass.totalCount + '회 (' + Math.round(pass.rate) + '%)'}
                                                                 </span>
-                                                                <span style={{ color: '#D4D4D8' }}>·</span>
+                                                                <span className="mypage-separator" style={{ color: '#D4D4D8' }}>·</span>
                                                                 <span className="font-num">유효기간: {pass.startDate} ~ {pass.endDate}</span>
                                                             </div>
                                                         </div>
@@ -1078,8 +1081,8 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
                                                             </div>
 
                                                             {/* 결제 정보 Row */}
-                                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-                                                                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 36 }}>
+                                                            <div className="mypage-wrap-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+                                                                <div className="mypage-wrap-row" style={{ display: 'flex', alignItems: 'flex-start', gap: 36 }}>
                                                                     <div>
                                                                         <span style={{ fontSize: 11, color: '#A1A1AA', display: 'block', marginBottom: 2 }}>등록 결제일</span>
                                                                         <div style={{ fontSize: 12, fontWeight: 600, color: '#18181B' }} className="font-num">{pass.paymentDate}</div>
@@ -1117,7 +1120,7 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
                                                             </div>
 
                                                             {/* Secondary Actions Bar */}
-                                                            <div style={{ borderTop: '1px solid #F4F1FC', paddingTop: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                                            <div className="mypage-wrap-row" style={{ borderTop: '1px solid #F4F1FC', paddingTop: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                                                                 <button
                                                                     type="button"
                                                                     style={{
@@ -1294,8 +1297,8 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
                                                             onClick={() => toggleNotice(item.id)}
                                                         >
                                                             {/* Collapsed Header */}
-                                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                                                                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                                                            <div className="mypage-wrap-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                                                                <div className="mypage-notice-title" style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
                                                                     <span
                                                                         style={{
                                                                             background: item.isPinned ? '#FFF1F2' : '#FFFFFF',
@@ -1434,7 +1437,7 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
                                                                                 궁금하신 사항은 고객센터로 문의해주세요.
                                                                             </div>
                                                                             <div
-                                                                                className="bg-white border border-[#E4E4E7] rounded-xl px-4 py-2.5 text-xs text-[#52525B] flex items-center gap-3 mt-2"
+                                                                                className="bg-white border border-[#E4E4E7] rounded-xl px-4 py-2.5 text-xs text-[#52525B] flex items-center gap-3 mt-2 mypage-wrap-row"
                                                                                 style={{
                                                                                     backgroundColor: '#FFFFFF',
                                                                                     border: '1px solid #E4E4E7',
@@ -1449,9 +1452,9 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
                                                                                 }}
                                                                             >
                                                                                 <strong style={{ color: '#18181B' }}>{item.contact?.title}</strong>
-                                                                                <span style={{ color: '#D4D4D8' }}>|</span>
+                                                                                <span className="mypage-separator" style={{ color: '#D4D4D8' }}>|</span>
                                                                                 <span style={{ color: '#7C3AED', fontWeight: 700 }} className="font-num">{item.contact?.phone}</span>
-                                                                                <span style={{ color: '#D4D4D8' }}>|</span>
+                                                                                <span className="mypage-separator" style={{ color: '#D4D4D8' }}>|</span>
                                                                                 <span style={{ color: '#71717A' }}>{item.contact?.hours}</span>
                                                                             </div>
                                                                         </div>
@@ -1486,9 +1489,9 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
                                                         onClick={() => toggleNotice(item.id)}
                                                     >
                                                         {/* Collapsed Header */}
-                                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                                                        <div className="mypage-wrap-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                                                             <div>
-                                                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                                                <div className="mypage-notice-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                                                                     <span
                                                                         style={{
                                                                             background: '#EDE9FE',
@@ -1795,6 +1798,7 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
 
             {/* Footer */}
             <footer
+                className="mypage-footer"
                 style={{
                     width: '100%',
                     maxWidth: 1440,

@@ -590,3 +590,94 @@
   color: #BE123C;
 }
 
+/* 좁은 화면: 로고와 버튼을 첫 줄, 메뉴를 둘째 줄에 둔다. */
+@media (max-width: 767px) {
+  .floating-pill-header-wrapper {
+    padding: 12px 16px 0;
+  }
+
+  .floating-pill-header-bar {
+    position: relative;
+    flex-wrap: wrap;
+    height: auto;
+    padding: 10px 14px 0;
+    border-radius: 24px;
+  }
+
+  .header-left-group {
+    display: contents;
+  }
+
+  .header-brand-title,
+  .header-nav-tab,
+  .header-branch-pill-btn {
+    white-space: nowrap;
+  }
+
+  .header-vertical-divider,
+  .header-profile-name {
+    display: none;
+  }
+
+  .header-right-group {
+    gap: 4px;
+  }
+
+  .header-branch-pill-btn {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .header-branch-pill-btn > span {
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .header-profile-pill-btn {
+    padding-right: 8px;
+  }
+
+  .header-profile-avatar {
+    flex-shrink: 0;
+  }
+
+  .header-nav-tabs {
+    order: 3;
+    width: 100%;
+    margin-top: 8px;
+    border-top: 1px solid #F1F0F7;
+  }
+
+  .header-nav-tab {
+    flex: 1;
+    min-height: 44px;
+  }
+
+  /* 펼침 메뉴는 누른 버튼이 아니라 헤더 폭에 맞춘다. */
+  .header-right-group > div {
+    position: static !important;
+  }
+
+  .branch-dropdown-wrapper,
+  .noti-popover-card,
+  .profile-dropdown-wrapper {
+    top: 56px !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: auto !important;
+  }
+}
+
+/* 마우스를 올릴 수 없는 기기에서는 알림 삭제 버튼을 항상 보여 준다. */
+@media (hover: none) {
+  .noti-item-delete-btn {
+    opacity: 1 !important;
+  }
+}
+
+@media (max-width: 359px) {
+  .header-brand-title {
+    display: none;
+  }
+}
