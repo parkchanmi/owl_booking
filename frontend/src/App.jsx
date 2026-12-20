@@ -5,6 +5,7 @@ import ReservationPage from './page/user/index';
 import MyPage from './page/user/mypage/index';
 import BookingPage from './page/admin/booking/index';
 import AttendancePage from './page/admin/attendance/index';
+import PromotionsPage from './page/admin/promotions/index';
 
 const pages = import.meta.glob('./page/**/*.jsx', { eager: true });
 
@@ -19,7 +20,7 @@ const routes = Object.keys(pages).map((path) => {
 
 const adminRoutes = routes
   .filter(({ path, Element }) => Boolean(Element) && (path === '/admin' || path.startsWith('/admin/')))
-  .filter(({ path }) => !path.startsWith('/admin/booking') && !path.startsWith('/admin/attendance'))
+  .filter(({ path }) => !path.startsWith('/admin/booking') && !path.startsWith('/admin/attendance') && !path.startsWith('/admin/promotions'))
   .map(({ path, Element }) => ({
     path: path === '/admin' ? '' : path.replace('/admin/', ''),
     index: path === '/admin',
@@ -43,6 +44,7 @@ function App() {
           <Route path="class" element={<BookingPage />} />
           <Route path="attendance" element={<AttendancePage />} />
           <Route path="instructor/attendance" element={<AttendancePage />} />
+          <Route path="promotions" element={<PromotionsPage />} />
           {adminRoutes.map(({ path, index, Element }) => (
             <Route
               key={index ? 'admin-index' : path}

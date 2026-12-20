@@ -43,6 +43,15 @@ import {
     ShoppingOutlined,
 } from '@ant-design/icons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import {
+    fetchNewsPosts,
+    subscribeNewsUpdates,
+    enrollNewsEvent,
+    formatDot,
+    getDaysUntil,
+    getNewsStatus,
+    getTodayDate,
+} from '../../../api/newsApi';
 import dayjs from 'dayjs';
 import Header, { INITIAL_NOTIFICATIONS } from '../../../components/common/Header';
 import '../userMypage.css';
@@ -122,113 +131,88 @@ const ACTIVE_PASSES = [
     },
 ];
 
-// 공지 및 이벤트 데이터
-const NOTICES_AND_EVENTS = [
-    {
-        id: 'notice-1',
-        type: 'notice',
-        badge: '중요 공지',
-        title: '스튜디오A 환기 공조 시스템 정기 점검 안내',
-        date: '2026.09.10',
-        periodText: '2026.09.10 (목) 10:00 ~ 13:00 (총 3시간)',
-        status: '진행중',
-        intro: '회원 여러분의 쾌적하고 안전한 운동 환경을 위해 스튜디오A의 환기 및 공조 시스템 정기 살균 세척 작업이 진행됩니다. 점검 시간 동안 해당 스튜디오의 모든 수업 및 자유 이용이 일시 제한되오니 예약 시 참고 부탁드립니다.',
-        keyPoints: [
-            { label: '점검 장소', value: '스튜디오A 전 구역' },
-            { label: '점검 일시', value: '2026년 9월 12일(토) 10:00 ~ 13:00 (총 3시간)' },
-            { label: '영향 범위', value: '스튜디오A 내 기구 필라테스 및 소도구 수업 전체 일시 중단' },
-            { label: '대체 공간', value: '스튜디오B 및 개인 스트레칭 존 정상 이용 가능' },
-        ],
-        guidelines: [
-            '점검 시간 전후 30분 동안 환기팬 작동으로 인한 소음이 발생할 수 있습니다.',
-            '기존 예약 회원분들께는 개별 안내 문자 및 대체 클래스 예약 우선권이 부여되었습니다.',
-            '안전사고 예방을 위해 점검 요원의 지시에 적극 협조해 주시기 바랍니다.',
-        ],
-        contact: {
-            title: '고객센터',
-            phone: '02-1234-5678',
-            hours: '평일 09:00 - 21:00 / 주말 09:00 - 18:00',
-        },
-    },
-    {
-        id: 'event-1',
+// 관리자 소식 관리(newsApi) 데이터를 마이페이지 공지·이벤트 카드 포맷으로 변환
+const splitCleanLines = (text) =>
+    String(text || '')
+        .split('\n')
+        .map((line) => line.trim().replace(/^[-·•]\s*/, ''))
+        .filter(Boolean);
+
+const mapNewsPostToMyPageItem = (post) => {
+    const today = getTodayDate();
+    const status = getNewsStatus(post, today);
+    const isEnded = status === 'ended';
+
+    if (post.kind === 'notice') {
+        const lines = splitCleanLines(post.body);
+        const intro = lines[0] || '';
+        const keyPoints = lines.slice(1).map((line) => {
+            const colonIdx = line.indexOf(':');
+            if (colonIdx > 0) {
+                return {
+                    label: line.slice(0, colonIdx).trim(),
+                    value: line.slice(colonIdx + 1).trim(),
+                };
+            }
+            return { label: '', value: line };
+        });
+
+        return {
+            id: post.id,
+            type: 'notice',
+            isPinned: Boolean(post.isPinned),
+            badge: post.isPinned ? '중요 공지' : '공지사항',
+            title: post.title,
+            branchInfo: post.branchInfo || '',
+            date: formatDot(post.startsOn),
+            status: isEnded ? '종료' : '진행중',
+            isEnded,
+            intro,
+            keyPoints,
+            guidelines: splitCleanLines(post.cautions),
+            supportContact: Boolean(post.supportContact),
+            contact: {
+                title: '고객센터',
+                phone: '02-1234-5678',
+                hours: '평일 09:00 - 21:00 / 주말 09:00 - 18:00',
+            },
+            footnote: post.footnote ? `* ${post.footnote.replace(/^\*\s*/, '')}` : '',
+        };
+    }
+
+    const daysLeft = post.endsOn && !isEnded ? getDaysUntil(post.endsOn, today) : null;
+    const benefits = (Array.isArray(post.benefits) ? post.benefits : [])
+        .filter((b) => String(b || '').trim())
+        .map((b, idx) =>
+            typeof b === 'string'
+                ? { badge: `혜택 ${idx + 1}`, title: b, desc: '' }
+                : b
+        );
+
+    return {
+        id: post.id,
         type: 'event',
+        isPinned: Boolean(post.isPinned),
         badge: '이벤트',
-        title: '가을맞이 리프레시 빈야사 & 사운드 배스 오픈',
-        dateRange: '2026.09.08 ~ 2026.09.30',
-        conditionTag: '선착순 15명 한정',
-        showDDay: true,
-        dDay: 'D-9',
-        status: '진행중',
-        benefits: [
-            {
-                badge: '혜택 1',
-                title: '사운드 배스 힐링 싱잉볼 1회 무료 체험',
-                desc: '정규 클래스 예약 시 50분 특별 사운드 테라피 세션 전액 지원',
-            },
-            {
-                badge: '혜택 2',
-                title: '프리미엄 요가 매트 & 타월 증정',
-                desc: '프로그램 완주 시 친환경 TPE 고급 요가 매트 현장 수령',
-            },
-            {
-                badge: '혜택 3',
-                title: '동반 1인 50% 할인 쿠폰',
-                desc: '지인과 함께 참여 가능한 스페셜 원데이 클래스 반값 쿠폰 발급',
-            },
-        ],
-        steps: [
-            '마이페이지 상단 [새 예약하기]에서 "가을맞이 리프레시 빈야사" 클래스를 선택합니다.',
-            '원하는 날짜와 시간을 선택 후 참여 신청 버튼을 클릭하여 예약을 확정합니다.',
-            '수업 당일 인포데스크에서 모바일 예약 바코드 확인 후 혜택 웰컴 패키지를 수령합니다.',
-        ],
-        stepNote: '* 한 ID당 각 프로그램 1회 참여 가능',
-        notices: [
-            '선착순 정원 마감 시 조기 종료될 수 있으며, 취소는 수업 시작 24시간 전까지만 가능합니다.',
-            '제공되는 사은품은 현금이나 다른 이용권으로 교환 및 환불이 불가합니다.',
-            '상세 문의는 센터 데스크 또는 고객센터 1:1 채팅 문의를 이용해 주세요.',
-        ],
-    },
-    {
-        id: 'event-2',
-        type: 'event',
-        badge: '이벤트',
-        title: '친구 초대 리워드 — 2회 추가 횟수 즉시 적립',
-        dateRange: '상시 혜택',
-        conditionTag: '신규 등록 시 적용',
-        showDDay: false,
-        status: '진행중',
-        isPromotion: true,
-        imageUrl: 'https://images.unsplash.com/photo-1545205597-3d9d02c29597?auto=format&fit=crop&w=600&q=80',
-        benefits: [
-            {
-                badge: '혜택 1',
-                title: '추천인 2회 무료 세션 즉시 적립',
-                desc: '초대받은 친구가 첫 정기 이용권을 등록하면 추천인 계정으로 즉시 충전',
-            },
-            {
-                badge: '혜택 2',
-                title: '신규 가입 친구 10% 웰컴 할인 쿠폰',
-                desc: '초대 코드로 신규 가입 시 첫 달 정기 결제 10% 즉시 할인 적용',
-            },
-            {
-                badge: '혜택 3',
-                title: '스튜디오 카페 음료 교환권 2매',
-                desc: '친구와 함께 즐길 수 있는 센터 내 프로틴 바 무료 교환권 제공',
-            },
-        ],
-        steps: [
-            '친구에게 마이페이지 내 내 추천 코드 또는 링크를 복사하여 공유합니다.',
-            '친구가 해당 링크를 통해 가입 후 첫 이용권을 구매합니다.',
-            '구매 완료 즉시 두 분 모두에게 리워드 혜택이 자동으로 지급됩니다.',
-        ],
-        stepNote: '* 한 ID당 각 프로그램 1회 참여 가능 (최대 5명까지 초대 리워드 중복 적용)',
-        notices: [
-            '부정한 방법으로 초대한 경우 적립된 세션 및 쿠폰이 회수될 수 있습니다.',
-            '지급된 무료 세션의 유효기간은 적립일로부터 60일입니다.',
-        ],
-    },
-];
+        title: post.title,
+        branchInfo: post.branchInfo || '',
+        dateRange: post.endsOn
+            ? `${formatDot(post.startsOn)} ~ ${formatDot(post.endsOn)}`
+            : `${formatDot(post.startsOn)} ~ 상시`,
+        conditionTag: post.capacity ? `선착순 ${post.capacity}명 한정` : '',
+        showDDay: daysLeft !== null && daysLeft >= 0,
+        dDay: daysLeft === 0 ? 'D-Day' : daysLeft !== null ? `D-${daysLeft}` : '',
+        status: isEnded ? '종료' : '진행중',
+        isEnded,
+        isPromotion: Boolean(post.isPromotion),
+        imageUrl: post.imageUrl || '',
+        intro: post.body || '',
+        benefits,
+        steps: splitCleanLines(post.howToJoin),
+        stepNote: post.footnote ? `* ${post.footnote.replace(/^\*\s*/, '')}` : '',
+        notices: splitCleanLines(post.cautions),
+    };
+};
 
 const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
     const navigate = useNavigate();
@@ -340,9 +324,37 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
         return cells;
     }, [calendarMonth, selectedCalDay]);
 
-    // 공지 및 이벤트 필터 및 아코디언 상태
+    // 공지 및 이벤트 (관리자 소식 관리 페이지와 실시간 연동)
+    const [rawNewsPosts, setRawNewsPosts] = useState([]);
     const [noticeFilter, setNoticeFilter] = useState('all'); // 'all' | 'notice' | 'event'
     const [expandedNoticeIds, setExpandedNoticeIds] = useState({});
+
+    useEffect(() => {
+        const loadNews = () => {
+            fetchNewsPosts()
+                .then((list) => setRawNewsPosts(Array.isArray(list) ? list : []))
+                .catch(() => {});
+        };
+        loadNews();
+        return subscribeNewsUpdates(loadNews);
+    }, []);
+
+    // 게시 상태(isPublished === true)인 소식만 회원 화면에 노출 (중요 공지 상단 고정)
+    const noticesAndEvents = useMemo(() => {
+        return rawNewsPosts
+            .filter((p) => Boolean(p.isPublished))
+            .map(mapNewsPostToMyPageItem);
+    }, [rawNewsPosts]);
+
+    const handleEnrollEvent = async (item) => {
+        if (item.isEnded) return;
+        try {
+            await enrollNewsEvent(item.id);
+            message.success('이벤트 참여 신청이 접수되었습니다!');
+        } catch (err) {
+            message.error(err instanceof Error ? err.message : '이벤트 신청 중 오류가 발생했습니다.');
+        }
+    };
 
     const toggleNotice = (id) => {
         setExpandedNoticeIds(prev => ({
@@ -802,10 +814,11 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
 
                         {/* Widget 3: Promotion Banner */}
                         {(() => {
-                            // TODO: [Backend / Admin Integration]
-                            // 실제 API 연동 시, 관리자 페이지에서 "메인 프로모션 배너 노출(isPromotion)" 체크된
-                            // 최신 활성 이벤트 목록을 가져와 바인딩하도록 연결합니다.
-                            const promotionEvent = NOTICES_AND_EVENTS.find((item) => item.isPromotion) || NOTICES_AND_EVENTS.find((item) => item.type === 'event');
+                            const activeEvents = noticesAndEvents.filter((item) => item.type === 'event' && !item.isEnded);
+                            const promotionEvent =
+                                activeEvents.find((item) => item.isPromotion) ||
+                                activeEvents[0] ||
+                                noticesAndEvents.find((item) => item.type === 'event');
 
                             return (
                                 <div
@@ -1555,12 +1568,29 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
 
                                     {/* Notice & Event Items */}
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                                        {NOTICES_AND_EVENTS
-                                            .filter((item) => {
+                                        {(() => {
+                                            const filteredNews = noticesAndEvents.filter((item) => {
                                                 if (noticeFilter === 'all') return true;
                                                 return item.type === noticeFilter;
-                                            })
-                                            .map((item) => {
+                                            });
+                                            if (filteredNews.length === 0) {
+                                                return (
+                                                    <div
+                                                        style={{
+                                                            background: '#FFFFFF',
+                                                            border: '1px solid #F1F0F7',
+                                                            borderRadius: 24,
+                                                            padding: '48px 24px',
+                                                            textAlign: 'center',
+                                                            color: '#71717A',
+                                                            fontSize: 14,
+                                                        }}
+                                                    >
+                                                        현재 게시 중인 소식이 없습니다.
+                                                    </div>
+                                                );
+                                            }
+                                            return filteredNews.map((item) => {
                                                 const isExpanded = !!expandedNoticeIds[item.id];
 
                                                 if (item.type === 'notice') {
@@ -1581,26 +1611,34 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
                                                             onClick={() => toggleNotice(item.id)}
                                                         >
                                                             {/* Collapsed Header */}
-                                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                                                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                                                                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
                                                                     <span
                                                                         style={{
-                                                                            background: '#FFF1F2',
-                                                                            color: '#E11D48',
+                                                                            background: item.isPinned ? '#FFF1F2' : '#FFFFFF',
+                                                                            color: item.isPinned ? '#E11D48' : '#7C3AED',
                                                                             fontWeight: 700,
                                                                             fontSize: 11,
                                                                             padding: '3px 8px',
                                                                             borderRadius: 6,
-                                                                            border: '1px solid #FFE4E6',
+                                                                            border: item.isPinned ? '1px solid #FFE4E6' : '1px solid #DDD6FE',
+                                                                            flexShrink: 0,
                                                                         }}
                                                                     >
                                                                         {item.badge}
                                                                     </span>
-                                                                    <h4 style={{ fontWeight: 700, fontSize: 16, color: '#18181B', margin: 0 }}>
-                                                                        {item.title}
-                                                                    </h4>
+                                                                    <div style={{ minWidth: 0 }}>
+                                                                        <h4 style={{ fontWeight: 700, fontSize: 16, color: '#18181B', margin: 0 }}>
+                                                                            {item.title}
+                                                                        </h4>
+                                                                        {item.branchInfo && (
+                                                                            <div style={{ fontSize: 12, color: '#A1A1AA', marginTop: 2 }}>
+                                                                                {item.branchInfo}
+                                                                            </div>
+                                                                        )}
+                                                                    </div>
                                                                 </div>
-                                                                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                                                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
                                                                     <span style={{ fontSize: 12, color: '#71717A' }} className="font-num">
                                                                         {item.date}
                                                                     </span>
@@ -1633,94 +1671,114 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
                                                             >
                                                                 <div style={{ overflow: 'hidden' }} onClick={(e) => e.stopPropagation()}>
                                                                     {/* 안내 인트로 본문 */}
-                                                                    <p className="text-sm text-[#3F3F46] leading-relaxed mb-5" style={{ fontSize: 14, color: '#3F3F46', lineHeight: 1.6, margin: '0 0 20px' }}>
-                                                                        {item.intro}
-                                                                    </p>
+                                                                    {item.intro && (
+                                                                        <p className="text-sm text-[#3F3F46] leading-relaxed mb-5" style={{ fontSize: 14, color: '#3F3F46', lineHeight: 1.6, margin: '0 0 20px' }}>
+                                                                            {item.intro}
+                                                                        </p>
+                                                                    )}
 
                                                                     {/* [주요 안내] 라운드 박스 */}
-                                                                    <div
-                                                                        className="bg-[#FAF9FF] border border-[#EDE9FE] rounded-2xl p-5 mb-5"
-                                                                        style={{
-                                                                            backgroundColor: '#FAF9FF',
-                                                                            border: '1px solid #EDE9FE',
-                                                                            borderRadius: 16,
-                                                                            padding: 20,
-                                                                            marginBottom: 20,
-                                                                        }}
-                                                                    >
+                                                                    {item.keyPoints?.length > 0 && (
                                                                         <div
-                                                                            className="text-sm font-bold text-[#7C3AED] flex items-center gap-1.5 mb-3"
+                                                                            className="bg-[#FAF9FF] border border-[#EDE9FE] rounded-2xl p-5 mb-5"
                                                                             style={{
-                                                                                fontSize: 14,
-                                                                                fontWeight: 700,
-                                                                                color: '#7C3AED',
-                                                                                display: 'flex',
-                                                                                alignItems: 'center',
-                                                                                gap: 6,
-                                                                                marginBottom: 12,
+                                                                                backgroundColor: '#FAF9FF',
+                                                                                border: '1px solid #EDE9FE',
+                                                                                borderRadius: 16,
+                                                                                padding: 20,
+                                                                                marginBottom: 20,
                                                                             }}
                                                                         >
-                                                                            <BellOutlined style={{ fontSize: 15 }} />
-                                                                            <span>주요 안내</span>
-                                                                        </div>
-                                                                        <div className="text-xs text-[#52525B] space-y-1.5" style={{ fontSize: 12, color: '#52525B', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                                                                            {item.keyPoints?.map((point, pIdx) => (
-                                                                                <div key={pIdx} style={{ display: 'flex', alignItems: 'flex-start', gap: 6 }}>
-                                                                                    <span style={{ color: '#A1A1AA' }}>·</span>
-                                                                                    <div>
-                                                                                        <strong style={{ color: '#3F3F46' }}>{point.label}:</strong>{' '}
-                                                                                        <span style={{ color: '#18181B', fontWeight: 500 }}>{point.value}</span>
+                                                                            <div
+                                                                                className="text-sm font-bold text-[#7C3AED] flex items-center gap-1.5 mb-3"
+                                                                                style={{
+                                                                                    fontSize: 14,
+                                                                                    fontWeight: 700,
+                                                                                    color: '#7C3AED',
+                                                                                    display: 'flex',
+                                                                                    alignItems: 'center',
+                                                                                    gap: 6,
+                                                                                    marginBottom: 12,
+                                                                                }}
+                                                                            >
+                                                                                <BellOutlined style={{ fontSize: 15 }} />
+                                                                                <span>주요 안내</span>
+                                                                            </div>
+                                                                            <div className="text-xs text-[#52525B] space-y-1.5" style={{ fontSize: 12, color: '#52525B', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                                                                {item.keyPoints.map((point, pIdx) => (
+                                                                                    <div key={pIdx} style={{ display: 'flex', alignItems: 'flex-start', gap: 6 }}>
+                                                                                        <span style={{ color: '#A1A1AA' }}>·</span>
+                                                                                        <div>
+                                                                                            {point.label ? (
+                                                                                                <>
+                                                                                                    <strong style={{ color: '#3F3F46' }}>{point.label}:</strong>{' '}
+                                                                                                    <span style={{ color: '#18181B', fontWeight: 500 }}>{point.value}</span>
+                                                                                                </>
+                                                                                            ) : (
+                                                                                                <span style={{ color: '#18181B', fontWeight: 500 }}>{point.value}</span>
+                                                                                            )}
+                                                                                        </div>
                                                                                     </div>
-                                                                                </div>
-                                                                            ))}
+                                                                                ))}
+                                                                            </div>
                                                                         </div>
-                                                                    </div>
+                                                                    )}
 
                                                                     {/* [이용 안내] 섹션 */}
-                                                                    <div style={{ marginBottom: 20 }}>
-                                                                        <div className="text-sm font-bold text-[#18181B] mb-2" style={{ fontSize: 14, fontWeight: 700, color: '#18181B', marginBottom: 8 }}>
-                                                                            이용 안내
+                                                                    {item.guidelines?.length > 0 && (
+                                                                        <div style={{ marginBottom: 20 }}>
+                                                                            <div className="text-sm font-bold text-[#18181B] mb-2" style={{ fontSize: 14, fontWeight: 700, color: '#18181B', marginBottom: 8 }}>
+                                                                                이용 안내
+                                                                            </div>
+                                                                            <div className="text-xs text-[#71717A] space-y-1" style={{ fontSize: 12, color: '#71717A', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                                                                                {item.guidelines.map((guide, gIdx) => (
+                                                                                    <div key={gIdx} style={{ display: 'flex', alignItems: 'flex-start', gap: 6 }}>
+                                                                                        <span style={{ color: '#A1A1AA' }}>·</span>
+                                                                                        <span>{guide}</span>
+                                                                                    </div>
+                                                                                ))}
+                                                                            </div>
                                                                         </div>
-                                                                        <div className="text-xs text-[#71717A] space-y-1" style={{ fontSize: 12, color: '#71717A', display: 'flex', flexDirection: 'column', gap: 4 }}>
-                                                                            {item.guidelines?.map((guide, gIdx) => (
-                                                                                <div key={gIdx} style={{ display: 'flex', alignItems: 'flex-start', gap: 6 }}>
-                                                                                    <span style={{ color: '#A1A1AA' }}>·</span>
-                                                                                    <span>{guide}</span>
-                                                                                </div>
-                                                                            ))}
-                                                                        </div>
-                                                                    </div>
+                                                                    )}
 
                                                                     {/* [문의] 섹션 */}
-                                                                    <div style={{ marginBottom: 20 }}>
-                                                                        <div className="text-sm font-bold text-[#18181B] mb-2" style={{ fontSize: 14, fontWeight: 700, color: '#18181B', marginBottom: 8 }}>
-                                                                            문의
+                                                                    {item.supportContact && (
+                                                                        <div style={{ marginBottom: 12 }}>
+                                                                            <div className="text-sm font-bold text-[#18181B] mb-2" style={{ fontSize: 14, fontWeight: 700, color: '#18181B', marginBottom: 8 }}>
+                                                                                문의
+                                                                            </div>
+                                                                            <div style={{ fontSize: 12, color: '#71717A' }}>
+                                                                                궁금하신 사항은 고객센터로 문의해주세요.
+                                                                            </div>
+                                                                            <div
+                                                                                className="bg-white border border-[#E4E4E7] rounded-xl px-4 py-2.5 text-xs text-[#52525B] flex items-center gap-3 mt-2"
+                                                                                style={{
+                                                                                    backgroundColor: '#FFFFFF',
+                                                                                    border: '1px solid #E4E4E7',
+                                                                                    borderRadius: 12,
+                                                                                    padding: '10px 16px',
+                                                                                    fontSize: 12,
+                                                                                    color: '#52525B',
+                                                                                    display: 'inline-flex',
+                                                                                    alignItems: 'center',
+                                                                                    gap: 12,
+                                                                                    marginTop: 8,
+                                                                                }}
+                                                                            >
+                                                                                <strong style={{ color: '#18181B' }}>{item.contact?.title}</strong>
+                                                                                <span style={{ color: '#D4D4D8' }}>|</span>
+                                                                                <span style={{ color: '#7C3AED', fontWeight: 700 }} className="font-num">{item.contact?.phone}</span>
+                                                                                <span style={{ color: '#D4D4D8' }}>|</span>
+                                                                                <span style={{ color: '#71717A' }}>{item.contact?.hours}</span>
+                                                                            </div>
                                                                         </div>
-                                                                        <div style={{ fontSize: 12, color: '#71717A' }}>
-                                                                            궁금하신 사항은 고객센터로 문의해주세요.
+                                                                    )}
+
+                                                                    {item.footnote && (
+                                                                        <div style={{ fontSize: 11, color: '#A1A1AA', marginTop: 8 }}>
+                                                                            {item.footnote}
                                                                         </div>
-                                                                        <div
-                                                                            className="bg-white border border-[#E4E4E7] rounded-xl px-4 py-2.5 text-xs text-[#52525B] flex items-center gap-3 mt-2"
-                                                                            style={{
-                                                                                backgroundColor: '#FFFFFF',
-                                                                                border: '1px solid #E4E4E7',
-                                                                                borderRadius: 12,
-                                                                                padding: '10px 16px',
-                                                                                fontSize: 12,
-                                                                                color: '#52525B',
-                                                                                display: 'inline-flex',
-                                                                                alignItems: 'center',
-                                                                                gap: 12,
-                                                                                marginTop: 8,
-                                                                            }}
-                                                                        >
-                                                                            <strong style={{ color: '#18181B' }}>{item.contact?.title}</strong>
-                                                                            <span style={{ color: '#D4D4D8' }}>|</span>
-                                                                            <span style={{ color: '#7C3AED', fontWeight: 700 }} className="font-num">{item.contact?.phone}</span>
-                                                                            <span style={{ color: '#D4D4D8' }}>|</span>
-                                                                            <span style={{ color: '#71717A' }}>{item.contact?.hours}</span>
-                                                                        </div>
-                                                                    </div>
+                                                                    )}
                                                                 </div>
                                                             </div>
                                                         </div>
@@ -1745,7 +1803,7 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
                                                         onClick={() => toggleNotice(item.id)}
                                                     >
                                                         {/* Collapsed Header */}
-                                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                                                             <div>
                                                                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                                                                     <span
@@ -1756,6 +1814,7 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
                                                                             fontSize: 11,
                                                                             padding: '3px 8px',
                                                                             borderRadius: 6,
+                                                                            flexShrink: 0,
                                                                         }}
                                                                     >
                                                                         {item.badge}
@@ -1765,6 +1824,11 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
                                                                     </h4>
                                                                 </div>
                                                                 <div className="flex items-center gap-1.5 flex-wrap" style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+                                                                    {item.branchInfo && (
+                                                                        <span style={{ fontSize: 12, color: '#A1A1AA' }}>
+                                                                            {item.branchInfo} ·
+                                                                        </span>
+                                                                    )}
                                                                     <span style={{ fontSize: 12, color: '#71717A' }} className="font-num">
                                                                         {item.dateRange}
                                                                     </span>
@@ -1801,16 +1865,16 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
                                                                     )}
                                                                 </div>
                                                             </div>
-                                                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
                                                                 <span
                                                                     style={{
                                                                         fontSize: 12,
                                                                         fontWeight: 600,
                                                                         padding: '4px 12px',
                                                                         borderRadius: 9999,
-                                                                        background: '#ECFDF5',
-                                                                        color: '#059669',
-                                                                        border: '1px solid #A7F3D0',
+                                                                        background: item.isEnded ? '#F4F4F5' : '#ECFDF5',
+                                                                        color: item.isEnded ? '#71717A' : '#059669',
+                                                                        border: item.isEnded ? '1px solid #E4E4E7' : '1px solid #A7F3D0',
                                                                     }}
                                                                 >
                                                                     {item.status}
@@ -1843,177 +1907,200 @@ const MyPageWorkspace = ({ initialTab = 'reservations' }) => {
                                                             }}
                                                         >
                                                             <div style={{ overflow: 'hidden' }} onClick={(e) => e.stopPropagation()}>
+                                                                {item.intro && (
+                                                                    <p style={{ fontSize: 13, color: '#3F3F46', lineHeight: 1.65, margin: '0 0 18px' }}>
+                                                                        {item.intro}
+                                                                    </p>
+                                                                )}
+
                                                                 {/* 1) [이벤트 혜택] 섹션 */}
-                                                                <div
-                                                                    className="text-sm font-bold text-[#18181B] flex items-center gap-2 mb-3"
-                                                                    style={{ fontSize: 14, fontWeight: 700, color: '#18181B', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}
-                                                                >
-                                                                    <GiftOutlined style={{ color: '#7C3AED', fontSize: 16 }} />
-                                                                    <span>이벤트 혜택</span>
-                                                                </div>
-                                                                <div
-                                                                    className="bg-[#FAF9FF] border border-[#EDE9FE] rounded-2xl p-4 divide-y divide-[#EDE9FE]"
-                                                                    style={{
-                                                                        backgroundColor: '#FAF9FF',
-                                                                        border: '1px solid #EDE9FE',
-                                                                        borderRadius: 16,
-                                                                        padding: 16,
-                                                                    }}
-                                                                >
-                                                                    {item.benefits?.map((benefit, bIdx) => (
+                                                                {item.benefits?.length > 0 && (
+                                                                    <>
                                                                         <div
-                                                                            key={bIdx}
+                                                                            className="text-sm font-bold text-[#18181B] flex items-center gap-2 mb-3"
+                                                                            style={{ fontSize: 14, fontWeight: 700, color: '#18181B', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}
+                                                                        >
+                                                                            <GiftOutlined style={{ color: '#7C3AED', fontSize: 16 }} />
+                                                                            <span>이벤트 혜택</span>
+                                                                        </div>
+                                                                        <div
+                                                                            className="bg-[#FAF9FF] border border-[#EDE9FE] rounded-2xl p-4 divide-y divide-[#EDE9FE]"
                                                                             style={{
-                                                                                display: 'flex',
-                                                                                alignItems: 'center',
-                                                                                justifyContent: 'space-between',
-                                                                                gap: 12,
-                                                                                paddingTop: bIdx > 0 ? 14 : 0,
-                                                                                marginTop: bIdx > 0 ? 14 : 0,
-                                                                                borderTop: bIdx > 0 ? '1px solid #EDE9FE' : 'none',
+                                                                                backgroundColor: '#FAF9FF',
+                                                                                border: '1px solid #EDE9FE',
+                                                                                borderRadius: 16,
+                                                                                padding: 16,
                                                                             }}
                                                                         >
-                                                                            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-                                                                                <ShoppingOutlined
+                                                                            {item.benefits.map((benefit, bIdx) => (
+                                                                                <div
+                                                                                    key={bIdx}
                                                                                     style={{
-                                                                                        fontSize: 18,
-                                                                                        color: '#7C3AED',
-                                                                                        marginTop: 2,
-                                                                                        flexShrink: 0,
+                                                                                        display: 'flex',
+                                                                                        alignItems: 'center',
+                                                                                        justifyContent: 'space-between',
+                                                                                        gap: 12,
+                                                                                        paddingTop: bIdx > 0 ? 14 : 0,
+                                                                                        marginTop: bIdx > 0 ? 14 : 0,
+                                                                                        borderTop: bIdx > 0 ? '1px solid #EDE9FE' : 'none',
                                                                                     }}
-                                                                                />
-                                                                                <div>
-                                                                                    <div className="text-xs font-bold text-[#18181B]" style={{ fontSize: 13, fontWeight: 700, color: '#18181B' }}>
-                                                                                        {benefit.title}
+                                                                                >
+                                                                                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                                                                                        <ShoppingOutlined
+                                                                                            style={{
+                                                                                                fontSize: 18,
+                                                                                                color: '#7C3AED',
+                                                                                                marginTop: 2,
+                                                                                                flexShrink: 0,
+                                                                                            }}
+                                                                                        />
+                                                                                        <div>
+                                                                                            <div className="text-xs font-bold text-[#18181B]" style={{ fontSize: 13, fontWeight: 700, color: '#18181B' }}>
+                                                                                                {benefit.title}
+                                                                                            </div>
+                                                                                            {benefit.desc && (
+                                                                                                <div className="text-xs text-[#71717A] mt-0.5" style={{ fontSize: 12, color: '#71717A', marginTop: 2 }}>
+                                                                                                    {benefit.desc}
+                                                                                                </div>
+                                                                                            )}
+                                                                                        </div>
                                                                                     </div>
-                                                                                    <div className="text-xs text-[#71717A] mt-0.5" style={{ fontSize: 12, color: '#71717A', marginTop: 2 }}>
-                                                                                        {benefit.desc}
-                                                                                    </div>
+                                                                                    <span
+                                                                                        className="bg-[#F5F3FF] text-[#7C3AED] px-3 py-1 rounded-full text-xs font-semibold"
+                                                                                        style={{
+                                                                                            backgroundColor: '#F5F3FF',
+                                                                                            color: '#7C3AED',
+                                                                                            padding: '4px 12px',
+                                                                                            borderRadius: 9999,
+                                                                                            fontSize: 12,
+                                                                                            fontWeight: 600,
+                                                                                            flexShrink: 0,
+                                                                                            whiteSpace: 'nowrap',
+                                                                                        }}
+                                                                                    >
+                                                                                        {benefit.badge}
+                                                                                    </span>
                                                                                 </div>
-                                                                            </div>
-                                                                            <span
-                                                                                className="bg-[#F5F3FF] text-[#7C3AED] px-3 py-1 rounded-full text-xs font-semibold"
-                                                                                style={{
-                                                                                    backgroundColor: '#F5F3FF',
-                                                                                    color: '#7C3AED',
-                                                                                    padding: '4px 12px',
-                                                                                    borderRadius: 9999,
-                                                                                    fontSize: 12,
-                                                                                    fontWeight: 600,
-                                                                                    flexShrink: 0,
-                                                                                    whiteSpace: 'nowrap',
-                                                                                }}
-                                                                            >
-                                                                                {benefit.badge}
-                                                                            </span>
+                                                                            ))}
                                                                         </div>
-                                                                    ))}
-                                                                </div>
+                                                                    </>
+                                                                )}
 
                                                                 {/* 2) [참여 방법] 섹션 */}
-                                                                <div
-                                                                    className="text-sm font-bold text-[#18181B] flex items-center gap-2 mt-5 mb-3"
-                                                                    style={{
-                                                                        fontSize: 14,
-                                                                        fontWeight: 700,
-                                                                        color: '#18181B',
-                                                                        display: 'flex',
-                                                                        alignItems: 'center',
-                                                                        gap: 8,
-                                                                        marginTop: 20,
-                                                                        marginBottom: 12,
-                                                                    }}
-                                                                >
-                                                                    <CalendarOutlined style={{ color: '#7C3AED', fontSize: 15 }} />
-                                                                    <span>참여 방법</span>
-                                                                </div>
-                                                                <div className="text-xs text-[#52525B] space-y-2" style={{ fontSize: 12, color: '#52525B', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                                                                    {item.steps?.map((step, sIdx) => {
-                                                                        const numSymbols = ['①', '②', '③', '④', '⑤'];
-                                                                        return (
-                                                                            <div key={sIdx} style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                                                                                <span style={{ fontWeight: 700, color: '#7C3AED', flexShrink: 0 }}>
-                                                                                    {numSymbols[sIdx] || `${sIdx + 1}.`}
-                                                                                </span>
-                                                                                <span style={{ lineHeight: 1.5 }}>{step}</span>
-                                                                            </div>
-                                                                        );
-                                                                    })}
-                                                                </div>
-                                                                {item.stepNote && (
-                                                                    <div className="text-[11px] text-[#A1A1AA] mt-2" style={{ fontSize: 11, color: '#A1A1AA', marginTop: 8 }}>
-                                                                        {item.stepNote}
-                                                                    </div>
+                                                                {item.steps?.length > 0 && (
+                                                                    <>
+                                                                        <div
+                                                                            className="text-sm font-bold text-[#18181B] flex items-center gap-2 mt-5 mb-3"
+                                                                            style={{
+                                                                                fontSize: 14,
+                                                                                fontWeight: 700,
+                                                                                color: '#18181B',
+                                                                                display: 'flex',
+                                                                                alignItems: 'center',
+                                                                                gap: 8,
+                                                                                marginTop: 20,
+                                                                                marginBottom: 12,
+                                                                            }}
+                                                                        >
+                                                                            <CalendarOutlined style={{ color: '#7C3AED', fontSize: 15 }} />
+                                                                            <span>참여 방법</span>
+                                                                        </div>
+                                                                        <div className="text-xs text-[#52525B] space-y-2" style={{ fontSize: 12, color: '#52525B', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                                                            {item.steps.map((step, sIdx) => {
+                                                                                const numSymbols = ['①', '②', '③', '④', '⑤'];
+                                                                                return (
+                                                                                    <div key={sIdx} style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                                                                                        <span style={{ fontWeight: 700, color: '#7C3AED', flexShrink: 0 }}>
+                                                                                            {numSymbols[sIdx] || `${sIdx + 1}.`}
+                                                                                        </span>
+                                                                                        <span style={{ lineHeight: 1.5 }}>{step}</span>
+                                                                                    </div>
+                                                                                );
+                                                                            })}
+                                                                        </div>
+                                                                    </>
                                                                 )}
 
                                                                 {/* 3) [유의사항] 섹션 */}
-                                                                <div
-                                                                    className="text-sm font-bold text-[#18181B] flex items-center gap-2 mt-5 mb-2"
-                                                                    style={{
-                                                                        fontSize: 14,
-                                                                        fontWeight: 700,
-                                                                        color: '#18181B',
-                                                                        display: 'flex',
-                                                                        alignItems: 'center',
-                                                                        gap: 8,
-                                                                        marginTop: 20,
-                                                                        marginBottom: 8,
-                                                                    }}
-                                                                >
-                                                                    <InfoCircleOutlined style={{ color: '#7C3AED', fontSize: 15 }} />
-                                                                    <span>유의사항</span>
-                                                                </div>
-                                                                <div className="text-xs text-[#71717A] space-y-1" style={{ fontSize: 12, color: '#71717A', display: 'flex', flexDirection: 'column', gap: 4 }}>
-                                                                    {item.notices?.map((notice, nIdx) => (
-                                                                        <div key={nIdx} style={{ display: 'flex', alignItems: 'flex-start', gap: 6 }}>
-                                                                            <span style={{ color: '#A1A1AA' }}>·</span>
-                                                                            <span>{notice}</span>
+                                                                {item.notices?.length > 0 && (
+                                                                    <>
+                                                                        <div
+                                                                            className="text-sm font-bold text-[#18181B] flex items-center gap-2 mt-5 mb-2"
+                                                                            style={{
+                                                                                fontSize: 14,
+                                                                                fontWeight: 700,
+                                                                                color: '#18181B',
+                                                                                display: 'flex',
+                                                                                alignItems: 'center',
+                                                                                gap: 8,
+                                                                                marginTop: 20,
+                                                                                marginBottom: 8,
+                                                                            }}
+                                                                        >
+                                                                            <InfoCircleOutlined style={{ color: '#7C3AED', fontSize: 15 }} />
+                                                                            <span>유의사항</span>
                                                                         </div>
-                                                                    ))}
-                                                                </div>
+                                                                        <div className="text-xs text-[#71717A] space-y-1" style={{ fontSize: 12, color: '#71717A', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                                                                            {item.notices.map((notice, nIdx) => (
+                                                                                <div key={nIdx} style={{ display: 'flex', alignItems: 'flex-start', gap: 6 }}>
+                                                                                    <span style={{ color: '#A1A1AA' }}>·</span>
+                                                                                    <span>{notice}</span>
+                                                                                </div>
+                                                                            ))}
+                                                                        </div>
+                                                                    </>
+                                                                )}
 
                                                                 {/* 4) 하단 전폭 액션 버튼 */}
                                                                 <button
                                                                     type="button"
+                                                                    disabled={item.isEnded}
                                                                     className="w-full h-12 bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-bold text-sm rounded-xl transition-colors cursor-pointer mt-6 flex items-center justify-center"
                                                                     style={{
                                                                         width: '100%',
                                                                         height: 48,
-                                                                        backgroundColor: '#7C3AED',
+                                                                        backgroundColor: item.isEnded ? '#D4D4D8' : '#7C3AED',
                                                                         color: '#FFFFFF',
                                                                         fontWeight: 700,
                                                                         fontSize: 14,
                                                                         borderRadius: 12,
                                                                         border: 'none',
-                                                                        cursor: 'pointer',
+                                                                        cursor: item.isEnded ? 'not-allowed' : 'pointer',
                                                                         marginTop: 24,
                                                                         display: 'flex',
                                                                         alignItems: 'center',
                                                                         justifyContent: 'center',
                                                                         transition: 'background-color 0.2s ease',
                                                                     }}
-                                                                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#6D28D9')}
-                                                                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#7C3AED')}
-                                                                    onClick={() => message.success('이벤트 참여 신청이 접수되었습니다!')}
+                                                                    onMouseEnter={(e) => {
+                                                                        if (!item.isEnded) e.currentTarget.style.backgroundColor = '#6D28D9';
+                                                                    }}
+                                                                    onMouseLeave={(e) => {
+                                                                        if (!item.isEnded) e.currentTarget.style.backgroundColor = '#7C3AED';
+                                                                    }}
+                                                                    onClick={() => handleEnrollEvent(item)}
                                                                 >
-                                                                    이벤트 참여하기
+                                                                    {item.isEnded ? '종료된 이벤트입니다' : '이벤트 참여하기'}
                                                                 </button>
+
+                                                                {item.stepNote && (
+                                                                    <div className="text-[11px] text-[#A1A1AA] mt-2" style={{ fontSize: 11, color: '#A1A1AA', marginTop: 10 }}>
+                                                                        {item.stepNote}
+                                                                    </div>
+                                                                )}
                                                             </div>
                                                         </div>
                                                     </div>
                                                 );
-                                            })}
+                                            });
+                                        })()}
                                     </div>
 
-                                    {/* 하단 더보기 버튼 */}
+                                    {/* 하단 요약 안내 */}
                                     <div style={{ textAlign: 'center', marginTop: 20 }}>
-                                        <button
-                                            type="button"
-                                            className="load-more-text-btn"
-                                            onClick={() => message.info('지난 소식 목록을 불러옵니다.')}
-                                        >
-                                            + 지난 소식 더보기 (3/8)
-                                        </button>
+                                        <span style={{ fontSize: 12, color: '#A1A1AA' }}>
+                                            총 {noticesAndEvents.length}건의 게시중인 소식이 표시되고 있습니다.
+                                        </span>
                                     </div>
                                 </div>
                             )}
